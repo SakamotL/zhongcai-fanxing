@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中财网 · 反省栏目 · 月度系统</title>
+<style>
+  :root,html[data-theme="dark"]{
+    --bg:#0f1419; --panel:#1a2129; --panel2:#202a34; --border:#2a3441;
+    --text:#d6dee6; --muted:#8b98a5; --accent:#e0a458; --accent2:#5aa9e6;
+    --hot:#e0654e; --chip:#243040; --reader-bg:#1a2129; --reader-text:#e3e9ef;
+    --bar1:#e0a458; --bar1b:#e8b86a; --bar2:#5aa9e6; --bar2b:#7cc0ee;
+    --heat0:#202a34; --heat1:#3b4d3a; --heat2:#6b7a3f; --heat3:#b08a3c; --heat4:#d99a4e; --heat5:#e0654e;
+    --shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  html[data-theme="light"]{
+    --bg:#eef1f5; --panel:#ffffff; --panel2:#f3f6f9; --border:#d8dee6;
+    --text:#1f2a36; --muted:#69727e; --accent:#c2762a; --accent2:#2f7fc1;
+    --hot:#d2452e; --chip:#e7edf3; --reader-bg:#fcfbf7; --reader-text:#26303a;
+    --bar1:#e0943f; --bar1b:#c2762a; --bar2:#3f93d6; --bar2b:#2f7fc1;
+    --heat0:#e7ebf0; --heat1:#cdd9c4; --heat2:#b9c98f; --heat3:#e3c06a; --heat4:#e0a458; --heat5:#d2452e;
+    --shadow:0 20px 60px rgba(40,60,90,.18);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,Roboto,sans-serif;
+    font-size:14px;line-height:1.6;transition:background .2s,color .2s;}
+  a{color:var(--accent2);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  header{padding:16px 24px 10px;border-bottom:1px solid var(--border);
+    background:var(--panel);position:sticky;top:0;z-index:20;
+    box-shadow:0 2px 10px rgba(0,0,0,.06);}
+  .head-top{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  h1{margin:0;font-size:20px;letter-spacing:1px;}
+  h1 .sub{font-size:13px;color:var(--muted);font-weight:400;margin-left:10px;}
+  .theme-btn{cursor:pointer;border:1px solid var(--border);background:var(--panel2);
+    color:var(--text);border-radius:18px;padding:6px 14px;font-size:13px;user-select:none;white-space:nowrap;}
+  .theme-btn:hover{border-color:var(--accent);}
+  nav{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;}
+  .tab{padding:6px 14px;border:1px solid var(--border);border-radius:18px;
+    background:var(--panel2);color:var(--muted);cursor:pointer;font-size:13px;user-select:none;}
+  .tab:hover{color:var(--text);border-color:#9aa7b5;}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;}
+  html[data-theme="light"] .tab.active{color:#fff;}
+  .toolbar{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;}
+  .toolbar input,.toolbar select{background:var(--panel2);border:1px solid var(--border);
+    color:var(--text);padding:7px 10px;border-radius:8px;font-size:13px;outline:none;}
+  .toolbar input:focus,.toolbar select:focus{border-color:var(--accent2);}
+  .toolbar input[type=search]{min-width:220px;}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .chip{background:var(--chip);border:1px solid var(--border);color:var(--muted);
+    padding:3px 10px;border-radius:14px;font-size:12px;}
+  .chip b{color:var(--accent);}
+  main{padding:20px 24px 60px;max-width:1180px;margin:0 auto;}
+  section{display:none;}
+  section.active{display:block;}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px;}
+  .stat{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+  .stat .v{font-size:26px;font-weight:700;color:var(--accent);}
+  .stat .k{font-size:12px;color:var(--muted);margin-top:2px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:18px;}
+  .card h3{margin:0 0 14px;font-size:15px;}
+  .card h3 .hint{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px;}
+  .bar-row{display:flex;align-items:center;gap:10px;margin:5px 0;cursor:pointer;}
+  .bar-row:hover .bar-label{color:var(--accent);}
+  .bar-label{width:90px;flex:0 0 90px;font-size:12px;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bar-track{flex:1;background:var(--panel2);border-radius:6px;height:18px;position:relative;overflow:hidden;}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--bar1),var(--bar1b));border-radius:6px;}
+  .bar-fill.a2{background:linear-gradient(90deg,var(--bar2),var(--bar2b));}
+  .bar-val{width:42px;flex:0 0 42px;font-size:12px;color:var(--muted);text-align:left;}
+  .heat{overflow-x:auto;}
+  .heat-year{display:grid;grid-template-columns:54px repeat(12,1fr);gap:4px;margin:4px 0;align-items:center;}
+  .heat-year .yl{font-size:12px;color:var(--muted);text-align:right;cursor:pointer;}
+  .heat-year .yl:hover{color:var(--accent);}
+  .cell{height:22px;border-radius:4px;background:var(--heat0);cursor:pointer;}
+  .cell:hover{outline:1px solid var(--accent);}
+  .cell .mo{display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;height:100%;}
+  .legend{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-top:8px;}
+  .legend .lg{width:14px;height:14px;border-radius:3px;}
+  .alist{display:flex;flex-direction:column;gap:8px;}
+  .item{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:11px 14px;cursor:pointer;display:flex;gap:12px;align-items:baseline;}
+  .item:hover{border-color:var(--accent);background:var(--panel2);}
+  .item .date{color:var(--accent);font-size:12px;flex:0 0 92px;font-variant-numeric:tabular-nums;}
+  .item .tt{flex:1;font-size:14px;}
+  .item .au{color:var(--muted);font-size:12px;flex:0 0 auto;}
+  .item .wc{color:var(--muted);font-size:11px;flex:0 0 auto;}
+  .ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+  .pc{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer;}
+  .pc:hover{border-color:var(--accent);}
+  .pc .nm{font-size:16px;font-weight:600;}
+  .pc .ct{color:var(--accent);font-size:22px;font-weight:700;margin:6px 0 2px;}
+  .pc .sp{color:var(--muted);font-size:12px;}
+  .pc .sid{color:var(--muted);font-size:11px;float:right;}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:none;
+    align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;}
+  .modal.open{display:flex;}
+  .reader{background:var(--reader-bg);border:1px solid var(--border);border-radius:14px;
+    max-width:760px;width:100%;padding:26px 34px 34px;box-shadow:var(--shadow);color:var(--reader-text);}
+  .reader h2{margin:0 0 6px;font-size:21px;color:var(--text);}
+  .reader .meta{color:var(--muted);font-size:12px;margin-bottom:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
+  .reader .body{font-family:"Noto Serif SC","Songti SC","SimSun",Georgia,serif;
+    white-space:pre-wrap;font-size:17px;line-height:1.95;}
+  .reader .close{float:right;cursor:pointer;color:var(--muted);font-size:24px;line-height:1;margin-left:10px;}
+  .reader .close:hover{color:var(--hot);}
+  .fs{display:inline-flex;gap:4px;margin-left:auto;}
+  .fs button{width:26px;height:24px;border:1px solid var(--border);background:var(--panel2);
+    color:var(--text);border-radius:6px;cursor:pointer;font-size:13px;}
+  .fs button:hover{border-color:var(--accent);}
+  .empty{color:var(--muted);text-align:center;padding:40px;}
+  .countbar{color:var(--muted);font-size:12px;margin:4px 0 12px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-top">
+    <h1>反省 · 月度系统<span class="sub" id="srcSub"></span></h1>
+    <div class="theme-btn" id="themeBtn">🌙 深色</div>
+  </div>
+  <nav>
+    <div class="tab active" data-tab="overview">总览</div>
+    <div class="tab" data-tab="byarticle">分篇</div>
+    <div class="tab" data-tab="byperson">分人</div>
+    <div class="tab" data-tab="bymonth">按月</div>
+  </nav>
+  <div class="toolbar">
+    <input type="search" id="kw" placeholder="搜索标题 / 正文 / 作者…">
+    <select id="fAuthor"></select>
+    <select id="fYear"></select>
+    <select id="fMonth"><option value="all">全部月份</option></select>
+    <span class="chip" id="reset" style="cursor:pointer">↺ 重置筛选</span>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<main>
+  <section id="overview" class="active">
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <h3>每年反省篇数 <span class="hint">点击年份可筛选</span></h3>
+      <div id="yearChart"></div>
+    </div>
+    <div class="card">
+      <h3>各作者反省篇数 <span class="hint">点击作者可筛选（取前 15）</span></h3>
+      <div id="authorChart"></div>
+    </div>
+    <div class="card">
+      <h3>月度热力图 <span class="hint">颜色越深篇数越多，点击格子看该月</span></h3>
+      <div class="heat" id="heat"></div>
+      <div class="legend"><span>少</span>
+        <span class="lg" style="background:var(--heat0)"></span>
+        <span class="lg" style="background:var(--heat1)"></span>
+        <span class="lg" style="background:var(--heat2)"></span>
+        <span class="lg" style="background:var(--heat3)"></span>
+        <span class="lg" style="background:var(--heat4)"></span>
+        <span class="lg" style="background:var(--heat5)"></span><span>多</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="byarticle">
+    <div class="countbar" id="artCount"></div>
+    <div class="alist" id="artList"></div>
+  </section>
+
+  <section id="byperson">
+    <div class="ppl" id="ppl"></div>
+  </section>
+
+  <section id="bymonth">
+    <div class="countbar" id="monCount"></div>
+    <div class="alist" id="monList"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="reader">
+    <span class="close" id="closeModal">×</span>
+    <div class="fs">
+      <button id="fsMinus" title="缩小字号">A−</button>
+      <button id="fsPlus" title="放大字号">A+</button>
+    </div>
+    <h2 id="rTitle"></h2>
+    <div class="meta" id="rMeta"></div>
+    <div class="body" id="rBody"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const D = window.ARTICLES;
+const state = { tab:"overview", author:"all", year:"all", month:"all", kw:"" };
+
+// ---------- 主题 ----------
+(function(){
+  const saved = localStorage.getItem("theme") || "light";   // 默认浅色，护眼易读
+  applyTheme(saved);
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    const btn = document.getElementById("themeBtn");
+    btn.textContent = t === "dark" ? "☀️ 浅色" : "🌙 深色";
+  }
+  document.getElementById("themeBtn").onclick = ()=>{
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    localStorage.setItem("theme", next);
+    applyTheme(next);
+  };
+})();
+
+// ---------- helpers ----------
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function $(id){return document.getElementById(id);}
+function matches(a){
+  if(state.author!=="all" && a.author!==state.author) return false;
+  if(state.year!=="all" && String(a.year)!==state.year) return false;
+  if(state.month!=="all" && a.month!==state.month) return false;
+  if(state.kw){
+    const k=state.kw.toLowerCase();
+    if(!(a.title+a.body+a.author).toLowerCase().includes(k)) return false;
+  }
+  return true;
+}
+function filtered(){return D.articles.filter(matches);}
+
+// ---------- overview ----------
+function renderStats(){
+  const years=[...new Set(D.articles.map(a=>a.year))];
+  $("stats").innerHTML=`
+    <div class="stat"><div class="v">${D.meta.total}</div><div class="k">反省文章总数</div></div>
+    <div class="stat"><div class="v">${D.meta.author_count}</div><div class="k">作者人数</div></div>
+    <div class="stat"><div class="v">${years.length}</div><div class="k">跨越年数</div></div>
+    <div class="stat"><div class="v">${D.meta.span.split(" ~ ")[0]}</div><div class="k">最早一篇</div></div>
+    <div class="stat"><div class="v">${D.meta.span.split(" ~ ")[1]}</div><div class="k">最近一篇</div></div>`;
+}
+function renderYearChart(){
+  const m={}; D.articles.forEach(a=>m[a.year]=(m[a.year]||0)+1);
+  const ys=Object.keys(m).map(Number).sort();
+  const max=Math.max(...Object.values(m));
+  $("yearChart").innerHTML=ys.map(y=>`
+    <div class="bar-row" onclick="setYear('${y}')">
+      <div class="bar-label">${y}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${m[y]/max*100}%"></div></div>
+      <div class="bar-val">${m[y]}</div>
+    </div>`).join("");
+}
+function renderAuthorChart(){
+  const top=D.authors.slice(0,15);
+  const max=Math.max(...top.map(a=>a.count));
+  $("authorChart").innerHTML=top.map((a,i)=>`
+    <div class="bar-row" onclick="setAuthor('${esc(a.name)}')">
+      <div class="bar-label">${esc(a.name)}</div>
+      <div class="bar-track"><div class="bar-fill ${i%2?'a2':''}" style="width:${a.count/max*100}%"></div></div>
+      <div class="bar-val">${a.count}</div>
+    </div>`).join("");
+}
+function heatColor(c,max){
+  if(c===0) return "var(--heat0)";
+  const r=c/max;
+  if(r<0.2) return "var(--heat1)";
+  if(r<0.4) return "var(--heat2)";
+  if(r<0.6) return "var(--heat3)";
+  if(r<0.85) return "var(--heat4)";
+  return "var(--heat5)";
+}
+function renderHeat(){
+  const m={}; D.articles.forEach(a=>m[a.month]=(m[a.month]||0)+1);
+  const months=[...new Set(D.articles.map(a=>a.month))].sort();
+  const minY=Math.min(...D.articles.map(a=>a.year)), maxY=Math.max(...D.articles.map(a=>a.year));
+  const max=Math.max(...Object.values(m),1);
+  let html="";
+  for(let y=minY;y<=maxY;y++){
+    let cells="";
+    for(let mo=1;mo<=12;mo++){
+      const key=`${y}-${String(mo).padStart(2,"0")}`;
+      const c=m[key]||0;
+      cells+=`<div class="cell" style="background:${heatColor(c,max)}" title="${key}：${c}篇" onclick="setMonth('${key}')"><span class="mo">${c?c:""}</span></div>`;
+    }
+    html+=`<div class="heat-year"><div class="yl" onclick="setYear('${y}')">${y}</div>${cells}</div>`;
+  }
+  $("heat").innerHTML=html;
+}
+
+// ---------- by article ----------
+function renderArticleList(){
+  const list=filtered().slice().sort((a,b)=>a.date<b.date?1:-1);
+  $("artCount").textContent=`共 ${list.length} 篇`;
+  if(!list.length){$("artList").innerHTML=`<div class="empty">没有符合条件的文章</div>`;return;}
+  $("artList").innerHTML=list.map(a=>`
+    <div class="item" onclick="openReader(${a.id})">
+      <div class="date">${a.date}</div>
+      <div class="tt">${esc(a.title)}</div>
+      <div class="au">${esc(a.author)}</div>
+      <div class="wc">${a.chars}字</div>
+    </div>`).join("");
+}
+
+// ---------- by person ----------
+function renderPerson(){
+  const list=D.authors.slice().sort((a,b)=>b.count-a.count);
+  $("ppl").innerHTML=list.map(a=>`
+    <div class="pc" onclick="setAuthor('${esc(a.name)}')">
+      <span class="sid">sid ${a.sid}</span>
+      <div class="nm">${esc(a.name)}</div>
+      <div class="ct">${a.count}<span style="font-size:13px;color:var(--muted)"> 篇</span></div>
+      <div class="sp">${a.first} ~ ${a.last}</div>
+    </div>`).join("");
+}
+
+// ---------- by month ----------
+function renderByMonth(){
+  const list=filtered().slice().sort((a,b)=>a.date<b.date?1:-1);
+  $("monCount").textContent= state.month!=="all"?`${state.month} 共 ${list.length} 篇`:`请选择月份（点热力图或上方下拉）`;
+  if(!list.length){$("monList").innerHTML=`<div class="empty">该月暂无文章</div>`;return;}
+  $("monList").innerHTML=list.map(a=>`
+    <div class="item" onclick="openReader(${a.id})">
+      <div class="date">${a.date}</div>
+      <div class="tt">${esc(a.title)}</div>
+      <div class="au">${esc(a.author)}</div>
+      <div class="wc">${a.chars}字</div>
+    </div>`).join("");
+}
+
+// ---------- reader ----------
+let fs = parseInt(localStorage.getItem("readerFS")||"17",10);
+function applyFS(){ $("rBody").style.fontSize = fs+"px"; }
+function openReader(id){
+  const a=D.articles.find(x=>x.id===id); if(!a) return;
+  $("rTitle").textContent=a.title;
+  $("rMeta").innerHTML=`作者：${esc(a.author)} ｜ 日期：${a.date} ｜ ${a.chars} 字 ｜ <a href="${a.url}" target="_blank" rel="noopener">查看原文 ↗</a>`;
+  $("rBody").textContent=a.body;
+  applyFS();
+  $("modal").classList.add("open");
+}
+$("closeModal").onclick=()=>$("modal").classList.remove("open");
+$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").classList.remove("open");};
+$("fsPlus").onclick=()=>{fs=Math.min(fs+2,27);localStorage.setItem("readerFS",fs);applyFS();};
+$("fsMinus").onclick=()=>{fs=Math.max(fs-2,13);localStorage.setItem("readerFS",fs);applyFS();};
+
+// ---------- filters / state setters ----------
+function setAuthor(n){state.author=n;state.tab="byarticle";syncUI();}
+function setYear(y){state.year=String(y);state.month="all";state.tab= state.tab==="bymonth"?"bymonth":"byarticle";syncUI();}
+function setMonth(key){
+  state.month=key;state.year=key.split("-")[0];state.tab="bymonth";syncUI();
+  $("fMonth").value=key;
+}
+function resetFilters(){state.author="all";state.year="all";state.month="all";state.kw="";$("kw").value="";syncUI();}
+
+function syncUI(){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===state.tab));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("active",s.id===state.tab));
+  $("fAuthor").value=state.author;
+  $("fYear").value=state.year;
+  $("fMonth").value=state.month;
+  const c=[];
+  if(state.author!=="all")c.push(`作者：<b>${esc(state.author)}</b>`);
+  if(state.year!=="all")c.push(`年份：<b>${state.year}</b>`);
+  if(state.month!=="all")c.push(`月份：<b>${state.month}</b>`);
+  if(state.kw)c.push(`关键词：<b>${esc(state.kw)}</b>`);
+  $("chips").innerHTML=c.map(x=>`<span class="chip">${x}</span>`).join("");
+  if(state.tab==="byarticle")renderArticleList();
+  if(state.tab==="byperson")renderPerson();
+  if(state.tab==="bymonth")renderByMonth();
+}
+
+// ---------- init ----------
+function initControls(){
+  const authors=D.authors.slice().sort((a,b)=>a.name.localeCompare(b.name,"zh"));
+  $("fAuthor").innerHTML=`<option value="all">全部作者</option>`+authors.map(a=>`<option value="${esc(a.name)}">${esc(a.name)}（${a.count}）</option>`).join("");
+  const years=[...new Set(D.articles.map(a=>a.year))].sort();
+  $("fYear").innerHTML=`<option value="all">全部年份</option>`+years.map(y=>`<option value="${y}">${y}</option>`).join("");
+  const months=[...new Set(D.articles.map(a=>a.month))].sort();
+  $("fMonth").innerHTML=`<option value="all">全部月份</option>`+months.map(m=>`<option value="${m}">${m}</option>`).join("");
+  $("fAuthor").onchange=e=>{state.author=e.target.value;syncUI();};
+  $("fYear").onchange=e=>{state.year=e.target.value;state.month="all";$("fMonth").value="all";syncUI();};
+  $("fMonth").onchange=e=>{state.month=e.target.value;if(e.target.value!=="all")state.year=e.target.value.split("-")[0];syncUI();};
+  $("kw").oninput=e=>{state.kw=e.target.value.trim();syncUI();};
+  $("reset").onclick=resetFilters;
+  document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{state.tab=t.dataset.tab;syncUI();});
+}
+function init(){
+  $("srcSub").textContent=`数据来源：${esc(D.meta.source)} ｜ 生成于 ${D.meta.generated} ｜ 已收录 ${D.meta.total} 篇`;
+  initControls();
+  renderStats();renderYearChart();renderAuthorChart();renderHeat();
+  syncUI();
+}
+init();
+</script>
+</body>
+</html>
