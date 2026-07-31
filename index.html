@@ -84,6 +84,27 @@
   .item .tt{flex:1;font-size:14px;}
   .item .au{color:var(--muted);font-size:12px;flex:0 0 auto;}
   .item .wc{color:var(--muted);font-size:11px;flex:0 0 auto;}
+  .item.read{opacity:.55;}
+  .item.read .tt{text-decoration:line-through; text-decoration-color:var(--muted);}
+  .item .rtag{color:var(--accent2);font-size:11px;flex:0 0 auto;margin-left:4px;}
+  .item .udot{width:7px;height:7px;border-radius:50%;background:var(--hot);flex:0 0 auto;align-self:center;}
+  .mark.hl{background:linear-gradient(transparent 62%, #ffe79e 62%);color:inherit;border-radius:2px;padding:0 1px;}
+  .mark.nb{background:linear-gradient(transparent 55%, #ffd1c2 55%);border-bottom:2px solid var(--hot);color:inherit;border-radius:2px;padding:0 1px;font-weight:600;cursor:pointer;}
+  .selbar{position:absolute;display:none;gap:4px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:5px;box-shadow:var(--shadow);z-index:60;}
+  .selbar button{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:12px;}
+  .selbar button:hover{border-color:var(--accent);}
+  .selbar button.nb{border-color:var(--hot);color:var(--hot);}
+  .mrk-item{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--panel);margin-bottom:10px;cursor:pointer;}
+  .mrk-item:hover{border-color:var(--accent);}
+  .mrk-item .mbody{flex:1;min-width:0;}
+  .mrk-item .mtext{font-family:"Noto Serif SC","Songti SC",serif;font-size:15px;line-height:1.7;margin:4px 0;white-space:pre-wrap;word-break:break-word;}
+  .mrk-item .mlabel{font-size:11px;padding:1px 8px;border-radius:10px;}
+  .mlabel.nb{background:var(--hot);color:#fff;}
+  .mlabel.hl{background:var(--accent);color:#fff;}
+  .mrk-item .mdel{color:var(--muted);cursor:pointer;font-size:13px;flex:0 0 auto;}
+  .mrk-item .mdel:hover{color:var(--hot);}
+  .read-toggle{cursor:pointer;border:1px solid var(--border);border-radius:8px;padding:3px 10px;font-size:12px;color:var(--muted);margin-left:8px;}
+  .read-toggle.done{color:var(--accent2);border-color:var(--accent2);}
   .ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
   .pc{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer;}
   .pc:hover{border-color:var(--accent);}
@@ -121,6 +142,7 @@
     <div class="tab" data-tab="byarticle">分篇</div>
     <div class="tab" data-tab="byperson">分人</div>
     <div class="tab" data-tab="bymonth">按月</div>
+    <div class="tab" data-tab="marks">我的标注</div>
   </nav>
   <div class="toolbar">
     <input type="search" id="kw" placeholder="搜索标题 / 正文 / 作者…">
@@ -128,6 +150,9 @@
     <select id="fYear"></select>
     <select id="fMonth"><option value="all">全部月份</option></select>
     <span class="chip" id="reset" style="cursor:pointer">↺ 重置筛选</span>
+    <span class="chip" id="unreadOnly" style="cursor:pointer">👁 只看未读</span>
+    <span class="chip" id="backupBtn" style="cursor:pointer">⬇ 标注备份</span>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
   </div>
   <div class="chips" id="chips"></div>
 </header>
@@ -170,6 +195,11 @@
     <div class="countbar" id="monCount"></div>
     <div class="alist" id="monList"></div>
   </section>
+
+  <section id="marks">
+    <div class="countbar" id="mrkCount"></div>
+    <div class="alist" id="mrkList"></div>
+  </section>
 </main>
 
 <div class="modal" id="modal">
@@ -181,18 +211,40 @@
     </div>
     <h2 id="rTitle"></h2>
     <div class="meta" id="rMeta"></div>
+    <span class="read-toggle" id="readToggle"></span>
     <div class="body" id="rBody"></div>
   </div>
+</div>
+
+<div class="selbar" id="selbar">
+  <button data-label="hl">✏ 划线</button>
+  <button class="nb" data-label="nb">🔥 标NB</button>
+  <button data-label="cancel">✕ 取消</button>
 </div>
 
 <script src="data.js"></script>
 <script>
 const D = window.ARTICLES;
-const state = { tab:"overview", author:"all", year:"all", month:"all", kw:"" };
+const state = { tab:"overview", author:"all", year:"all", month:"all", kw:"", unreadOnly:false };
+
+// ---------- 本地标注/已读存储 ----------
+const LS_READ="zcfx_read_v1", LS_ANN="zcfx_ann_v1";
+function getRead(){try{return JSON.parse(localStorage.getItem(LS_READ))||{};}catch(e){return{};}}
+function setRead(o){localStorage.setItem(LS_READ,JSON.stringify(o));}
+function getAnn(){try{return JSON.parse(localStorage.getItem(LS_ANN))||{};}catch(e){return{};}}
+function setAnn(o){localStorage.setItem(LS_ANN,JSON.stringify(o));}
+function isRead(id){return !!getRead()[id];}
+function markRead(id){const r=getRead();r[id]=Date.now();setRead(r);}
+function unmarkRead(id){const r=getRead();delete r[id];setRead(r);}
+function annCount(){const a=getAnn();return Object.values(a).reduce((s,v)=>s+(v?v.length:0),0);}
+function refreshListRead(){
+  if(state.tab==="byarticle") renderArticleList();
+  else if(state.tab==="bymonth") renderByMonth();
+}
 
 // ---------- 主题 ----------
 (function(){
-  const saved = localStorage.getItem("theme") || "light";   // 默认浅色，护眼易读
+  const saved = localStorage.getItem("theme") || "light";
   applyTheme(saved);
   function applyTheme(t){
     document.documentElement.setAttribute("data-theme", t);
@@ -218,6 +270,7 @@ function matches(a){
     const k=state.kw.toLowerCase();
     if(!(a.title+a.body+a.author).toLowerCase().includes(k)) return false;
   }
+  if(state.unreadOnly && isRead(a.id)) return false;
   return true;
 }
 function filtered(){return D.articles.filter(matches);}
@@ -285,13 +338,17 @@ function renderArticleList(){
   const list=filtered().slice().sort((a,b)=>a.date<b.date?1:-1);
   $("artCount").textContent=`共 ${list.length} 篇`;
   if(!list.length){$("artList").innerHTML=`<div class="empty">没有符合条件的文章</div>`;return;}
-  $("artList").innerHTML=list.map(a=>`
-    <div class="item" onclick="openReader(${a.id})">
+  $("artList").innerHTML=list.map(a=>{
+    const rd=isRead(a.id);
+    return `<div class="item ${rd?'read':''}" onclick="openReader(${a.id})">
+      ${rd?'':'<span class="udot" title="未读"></span>'}
       <div class="date">${a.date}</div>
       <div class="tt">${esc(a.title)}</div>
       <div class="au">${esc(a.author)}</div>
       <div class="wc">${a.chars}字</div>
-    </div>`).join("");
+      ${rd?'<span class="rtag">✓已读</span>':''}
+    </div>`;
+  }).join("");
 }
 
 // ---------- by person ----------
@@ -311,30 +368,167 @@ function renderByMonth(){
   const list=filtered().slice().sort((a,b)=>a.date<b.date?1:-1);
   $("monCount").textContent= state.month!=="all"?`${state.month} 共 ${list.length} 篇`:`请选择月份（点热力图或上方下拉）`;
   if(!list.length){$("monList").innerHTML=`<div class="empty">该月暂无文章</div>`;return;}
-  $("monList").innerHTML=list.map(a=>`
-    <div class="item" onclick="openReader(${a.id})">
+  $("monList").innerHTML=list.map(a=>{
+    const rd=isRead(a.id);
+    return `<div class="item ${rd?'read':''}" onclick="openReader(${a.id})">
+      ${rd?'':'<span class="udot" title="未读"></span>'}
       <div class="date">${a.date}</div>
       <div class="tt">${esc(a.title)}</div>
       <div class="au">${esc(a.author)}</div>
       <div class="wc">${a.chars}字</div>
+      ${rd?'<span class="rtag">✓已读</span>':''}
+    </div>`;
+  }).join("");
+}
+
+// ---------- 我的标注 ----------
+function renderMarks(){
+  const ann=getAnn();
+  const ids=Object.keys(ann).filter(id=>ann[id]&&ann[id].length);
+  const total=annCount();
+  const readN=Object.keys(getRead()).length;
+  $("mrkCount").textContent=`标注 ${total} 条 ｜ 已读 ${readN} / 总 ${D.meta.total} 篇`;
+  if(!ids.length){ $("mrkList").innerHTML=`<div class="empty">还没有标注。在阅读器里选中文字，点「划线」或「标NB」即可；打开文章会自动标记已读。</div>`; return; }
+  let rows=[];
+  ids.forEach(id=>{
+    const a=D.articles.find(x=>x.id==id);
+    (ann[id]||[]).forEach(m=>rows.push({id,title:a?a.title:"?",author:a?a.author:"?",text:m.text,label:m.label}));
+  });
+  rows.sort((x,y)=>y.id-x.id);
+  $("mrkList").innerHTML=rows.map(r=>`
+    <div class="mrk-item" onclick="openReader(${r.id})">
+      <div class="mbody">
+        <div><b>${esc(r.author)}</b> · ${esc(r.title)}</div>
+        <div class="mtext">${esc(r.text)}</div>
+        <span class="mlabel ${r.label}">${r.label==="nb"?"🔥 NB":"✏ 划线"}</span>
+      </div>
+      <span class="mdel" data-id="${r.id}" data-text="${esc(r.text)}" onclick="delMark(event,this)">🗑</span>
     </div>`).join("");
+}
+function delMark(ev,el){
+  ev.stopPropagation();
+  const id=+el.dataset.id, text=el.dataset.text;
+  const ann=getAnn();
+  if(ann[id]){
+    ann[id]=ann[id].filter(x=>x.text!==text);
+    if(!ann[id].length) delete ann[id];
+    setAnn(ann);
+  }
+  renderMarks();
 }
 
 // ---------- reader ----------
 let fs = parseInt(localStorage.getItem("readerFS")||"17",10);
+let curId=null;
 function applyFS(){ $("rBody").style.fontSize = fs+"px"; }
+function renderReaderBody(a){
+  let html=esc(a.body);
+  const ann=(getAnn()[a.id]||[]).slice().sort((x,y)=>y.text.length-x.text.length);
+  ann.forEach(x=>{
+    const t=esc(x.text);
+    if(!t) return;
+    const cls=x.label==="nb"?"mark nb":"mark hl";
+    html=html.split(t).join(`<span class="${cls}" title="点击删除此标注">${t}</span>`);
+  });
+  $("rBody").innerHTML=html;
+}
+function updateReadToggle(){
+  const btn=$("readToggle");
+  if(!curId) return;
+  const rd=isRead(curId);
+  btn.textContent= rd?"✓ 已读（点击取消）":"○ 标为已读";
+  btn.className="read-toggle"+(rd?" done":"");
+}
 function openReader(id){
   const a=D.articles.find(x=>x.id===id); if(!a) return;
+  curId=id;
   $("rTitle").textContent=a.title;
   $("rMeta").innerHTML=`作者：${esc(a.author)} ｜ 日期：${a.date} ｜ ${a.chars} 字 ｜ <a href="${a.url}" target="_blank" rel="noopener">查看原文 ↗</a>`;
-  $("rBody").textContent=a.body;
+  renderReaderBody(a);
   applyFS();
+  updateReadToggle();
+  markRead(id);
+  refreshListRead();
   $("modal").classList.add("open");
 }
-$("closeModal").onclick=()=>$("modal").classList.remove("open");
-$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").classList.remove("open");};
+$("closeModal").onclick=()=>{$("modal").classList.remove("open");selbar.style.display="none";};
+$("modal").onclick=e=>{if(e.target===$("modal")){$("modal").classList.remove("open");selbar.style.display="none";};};
 $("fsPlus").onclick=()=>{fs=Math.min(fs+2,27);localStorage.setItem("readerFS",fs);applyFS();};
 $("fsMinus").onclick=()=>{fs=Math.max(fs-2,13);localStorage.setItem("readerFS",fs);applyFS();};
+$("readToggle").onclick=()=>{ if(!curId)return; if(isRead(curId)) unmarkRead(curId); else markRead(curId); updateReadToggle(); refreshListRead(); };
+
+// ---------- 划线标注 ----------
+const selbar=$("selbar");
+$("rBody").addEventListener("mouseup", onSelect);
+$("rBody").addEventListener("keyup", onSelect);
+function onSelect(){
+  const sel=window.getSelection();
+  const txt=sel.toString().trim();
+  if(!txt){ selbar.style.display="none"; return; }
+  const range=sel.getRangeAt(0);
+  const rect=range.getBoundingClientRect();
+  selbar.style.display="flex";
+  selbar.style.top=Math.max(8, window.scrollY+rect.top-46)+"px";
+  selbar.style.left=(window.scrollX+rect.left)+"px";
+}
+selbar.querySelectorAll("button").forEach(b=>{
+  b.onclick=()=>{
+    const label=b.dataset.label;
+    selbar.style.display="none";
+    if(label==="cancel"){ window.getSelection().removeAllRanges(); return; }
+    const txt=window.getSelection().toString().trim();
+    if(!txt||!curId) return;
+    const a=D.articles.find(x=>x.id===curId);
+    const ann=getAnn();
+    ann[curId]=ann[curId]||[];
+    if(!ann[curId].some(x=>x.text===txt && x.label===label))
+      ann[curId].push({text:txt,label,ts:Date.now()});
+    setAnn(ann);
+    window.getSelection().removeAllRanges();
+    renderReaderBody(a);
+    if(state.tab==="marks") renderMarks();
+  };
+});
+$("rBody").addEventListener("click",e=>{
+  const m=e.target.closest(".mark");
+  if(m && curId){
+    const text=m.textContent;
+    const label=m.classList.contains("nb")?"nb":"hl";
+    if(confirm("删除这条标注？")){
+      const ann=getAnn();
+      if(ann[curId]){
+        ann[curId]=ann[curId].filter(x=>!(x.text===text && x.label===label));
+        if(!ann[curId].length) delete ann[curId];
+        setAnn(ann);
+      }
+      const a=D.articles.find(x=>x.id===curId); renderReaderBody(a);
+      if(state.tab==="marks") renderMarks();
+    }
+  }
+});
+
+// ---------- 备份 ----------
+function exportBackup(){
+  const data={read:getRead(),ann:getAnn(),ts:Date.now(),note:"中财反省标注备份"};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="zcfx-backup.json";a.click();
+  URL.revokeObjectURL(url);
+}
+function importBackup(file){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    try{
+      const d=JSON.parse(fr.result);
+      if(d.read) setRead(Object.assign(getRead(),d.read));
+      if(d.ann) setAnn(Object.assign(getAnn(),d.ann));
+      if(state.tab==="marks") renderMarks();
+      refreshListRead();
+      alert("标注已导入");
+    }catch(e){ alert("导入失败：文件格式不正确"); }
+  };
+  fr.readAsText(file);
+}
 
 // ---------- filters / state setters ----------
 function setAuthor(n){state.author=n;state.tab="byarticle";syncUI();}
@@ -360,6 +554,7 @@ function syncUI(){
   if(state.tab==="byarticle")renderArticleList();
   if(state.tab==="byperson")renderPerson();
   if(state.tab==="bymonth")renderByMonth();
+  if(state.tab==="marks")renderMarks();
 }
 
 // ---------- init ----------
@@ -375,6 +570,15 @@ function initControls(){
   $("fMonth").onchange=e=>{state.month=e.target.value;if(e.target.value!=="all")state.year=e.target.value.split("-")[0];syncUI();};
   $("kw").oninput=e=>{state.kw=e.target.value.trim();syncUI();};
   $("reset").onclick=resetFilters;
+  $("unreadOnly").onclick=()=>{
+    state.unreadOnly=!state.unreadOnly;
+    const el=$("unreadOnly");
+    el.style.background=state.unreadOnly?"var(--accent)":"var(--chip)";
+    el.style.color=state.unreadOnly?"#fff":"var(--muted)";
+    syncUI();
+  };
+  $("backupBtn").onclick=exportBackup;
+  $("importFile").onchange=e=>{ if(e.target.files[0]) importBackup(e.target.files[0]); e.target.value=""; };
   document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{state.tab=t.dataset.tab;syncUI();});
 }
 function init(){
